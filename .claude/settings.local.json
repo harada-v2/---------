@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm create *)",
+      "Bash(npx create-vite@latest . --template react)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(curl -s http://localhost:5173)",
+      "Bash(curl -s \"https://api.nal.usda.gov/fdc/v1/foods/search?query=granola+low+sugar+soy&api_key=DEMO_KEY&pageSize=5&dataType=Foundation,SR%20Legacy\")",
+      "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); [print\\(f['fdcId'], f['description']\\) for f in data.get\\('foods',[]\\)]\")",
+      "Bash(python3 *)",
+      "WebFetch(domain:api.nal.usda.gov)"
+    ]
+  }
+}
