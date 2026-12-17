@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>召喚オートバトル 試作</title>
+<meta name="claude:search" content="丸と四角だけで遊べる、召喚術のオートバトルの試作。陣と一言召喚を自陣に置いて、便利屋の軍勢で氷屋の軍勢と戦う。戦闘は自動で進み、リプレイと戦績表で負けた理由を調べて、すぐ再挑戦できる。ラウンド制の配置型オートバトル。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--panel:light-dark(#fff,#0b3140);--line:light-dark(#b6d8e4,#1f4c5c);--mute:light-dark(#3d5f6c,#9cc3d1);--hot:#ff4d1f;--me:#ff7a2e;--foe:#2fa8e0;--good:#1a9e6a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel)}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding-top:14px}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.05;margin:0;font-weight:900}
+header p{margin:0;color:var(--mute);font-size:14px}
+#hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;padding:10px 0}
+.side b{font-size:17px}
+.side .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute)}
+.hp{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:3px 0}
+.hp i{display:block;height:100%;transition:width .4s}
+.me .hp i{background:var(--me)}.foe .hp i{background:var(--foe);margin-left:auto}
+.foe{text-align:right}.foe .row{flex-direction:row-reverse}
+.mid{text-align:center;line-height:1.2}
+.mid b{display:block;font-size:22px}
+.mid span{font-size:14px;color:var(--mute)}
+#stage{position:relative;border-radius:14px;overflow:hidden;background:#34302e;touch-action:none}
+#cv{display:block;width:100%;height:auto}
+#ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,34,46,.55);padding:12px}
+#ov[hidden]{display:none}
+.card{background:var(--panel);color:var(--ink);border-radius:14px;padding:18px 20px;max-width:520px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card h2{margin:0 0 6px;font-size:26px;line-height:1.1}
+.card .big{font-size:44px;font-weight:900;line-height:1;margin:4px 0 8px}
+.card .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card p{margin:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+#tip{position:absolute;pointer-events:none;background:rgba(6,34,46,.92);color:#dff1f7;font-size:13px;padding:6px 9px;border-radius:8px;max-width:260px;display:none;line-height:1.4}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0}
+#bar .sp{flex:1}
+#bar input[type=range]{flex:1 1 200px;accent-color:var(--hot);min-height:44px}
+#mana{font-weight:700;font-size:18px}
+#mana small{font-weight:500;color:var(--mute);font-size:14px}
+#low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:16px;padding-bottom:40px}
+@media(max-width:860px){#low{grid-template-columns:minmax(0,1fr)}#hud{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mid{grid-column:1/-1;grid-row:1}}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.uc{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.uc.sel{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+.uc h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
+.uc h3 i{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.3)}
+.uc p{margin:0;font-size:13px;color:var(--mute);line-height:1.4}
+.uc .btns{display:flex;gap:6px;margin-top:4px}
+.uc .btns button{flex:1;padding:0 8px;font-size:14px}
+.uc .btns button.on{background:var(--hot);border-color:var(--hot);color:#fff}
+aside section,.box{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+aside h2,.box h2{font-size:17px;margin:0 0 6px}
+.pas{padding:7px 0;border-top:1px solid var(--line)}
+.pas:first-of-type{border-top:0}
+.pas b{display:flex;justify-content:space-between;gap:8px}
+.pas b em{font-style:normal;font-size:13px;font-weight:500;padding:0 8px;border-radius:99px;background:var(--line)}
+.pas b em.hot{background:var(--hot);color:#fff}
+.pas p{margin:2px 0 0;font-size:13px;color:var(--mute);line-height:1.45}
+.pas label{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px;min-height:32px}
+.pas input{width:20px;height:20px;accent-color:var(--hot)}
+#placed{margin:0;padding:0;list-style:none;font-size:14px}
+#placed li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}
+#placed li button{min-height:32px;padding:0 10px;font-size:13px}
+.help{font-size:13px;color:var(--mute);line-height:1.6;margin:0;padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mute);font-size:13px}
+.scroll{overflow-x:auto}
+.bars{display:grid;gap:4px;font-size:14px}
+.bars div{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:8px;align-items:center}
+.bars span{height:12px;border-radius:6px;background:var(--hot)}
+.bars .f span{background:var(--foe)}
+.ins{margin:0;padding-left:20px}
+.ins li{margin:4px 0}
+.rounds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.rounds button{min-height:36px;padding:0 10px;font-size:14px}
+#hist td button{min-height:32px;font-size:13px;padding:0 8px}
+.note{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.hp i{transition:none}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>召喚オートバトル <small style="font-size:.55em;font-weight:700">試作</small></h1>
+    <p>便利屋 vs 氷屋。丸が便利屋の召喚物、四角が氷屋の召喚物。</p>
+  </header>
+
+  <section id="hud">
+    <div class="side me">
+      <div class="row"><b>便利屋</b><span id="meHpT">100 / 100</span></div>
+      <div class="hp"><i id="meHp" style="width:100%"></i></div>
+      <div class="row"><span id="meInfo">陣 0</span><span id="tryLbl">挑戦 1回目</span></div>
+    </div>
+    <div class="mid"><b id="roundLbl">ラウンド 1</b><span id="phaseLbl">準備</span></div>
+    <div class="side foe">
+      <div class="row"><b>氷屋</b><span id="foeHpT">100 / 100</span></div>
+      <div class="hp"><i id="foeHp" style="width:100%"></i></div>
+      <div class="row"><span id="foeInfo">陣 0</span></div>
+    </div>
+  </section>
+
+  <div id="stage">
+    <canvas id="cv" width="1000" height="560" aria-label="戦場"></canvas>
+    <div id="ov" hidden></div>
+    <div id="tip"></div>
+  </div>
+
+  <div id="bar"></div>
+
+  <div id="low">
+    <div>
+      <div class="tabs">
+        <button id="tabCards" class="on">召喚</button>
+        <button id="tabStats">戦績表</button>
+      </div>
+      <div id="paneCards">
+        <div id="cards"></div>
+      </div>
+      <div id="paneStats" hidden></div>
+    </div>
+    <aside>
+      <section>
+        <h2>氷屋のパッシブ</h2>
+        <div id="passives"></div>
+      </section>
+      <section>
+        <h2>このラウンドに置いたもの</h2>
+        <ul id="placed"></ul>
+      </section>
+      <section>
+        <h2>遊び方</h2>
+        <ol class="help">
+          <li>下のカードで「陣」か「一言」を選び、戦場の左側（自陣）を押して置く。</li>
+          <li>陣は高いが戦場に残り、毎ラウンド呼べる。場所は動かせない。一言は安いが1回きり。</li>
+          <li>「戦闘開始」で全部の陣と一言から召喚され、自動で戦う。</li>
+          <li>残った召喚物の重さの分だけ、相手の体力が減る。先に0になった方の負け。</li>
+          <li>置いたばかりの印をもう一度押すと取り消し。キー：1〜5 選ぶ、E 陣/一言、Space 開始、Z 取り消し、R 再挑戦。</li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</div>
+<script src="sim.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
